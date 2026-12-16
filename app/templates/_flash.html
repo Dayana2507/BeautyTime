@@ -1,0 +1,46 @@
+{# ==========================================================
+   Mensajes flash con color según el contenido:
+   verde = éxito · rojo = error · ámbar = aviso.
+   Uso:  {% include '_flash.html' %}
+   ========================================================== #}
+{% from '_macros.html' import icon %}
+
+{% with mensajes = get_flashed_messages() %}
+    {% if mensajes %}
+        <div class="flash-messages" role="status" aria-live="polite">
+            {% for msg in mensajes %}
+                {% set m = msg | lower %}
+                {% set ns = namespace(tipo='success') %}
+
+                {% for t in ['error', 'no se ', 'no tienes', 'no coinciden', 'no es v', 'no válid', 'no está', 'no realiza', 'no puede', 'inválid', 'incorrect', 'ya está', 'ya existe', 'se cruza', 'debe ser'] %}
+                    {% if t in m %}{% set ns.tipo = 'error' %}{% endif %}
+                {% endfor %}
+
+                {% if ns.tipo == 'success' %}
+                    {% for t in ['debes ', 'completa ', 'selecciona ', 'obligatorios'] %}
+                        {% if t in m %}{% set ns.tipo = 'warning' %}{% endif %}
+                    {% endfor %}
+                {% endif %}
+
+                <p class="flash flash-{{ ns.tipo }}" data-tipo="{{ ns.tipo }}">
+                    {{ icon('check-circle' if ns.tipo == 'success' else 'alert', 20) }}
+                    <span class="flash-text">{{ msg }}</span>
+                    <button type="button" class="flash-close" aria-label="Cerrar mensaje">&times;</button>
+                </p>
+            {% endfor %}
+        </div>
+
+        <script>
+            (function () {
+                document.querySelectorAll('.flash').forEach(function (el) {
+                    var cerrar = function () {
+                        el.style.opacity = '0';
+                        setTimeout(function () { el.remove(); }, 400);
+                    };
+                    el.querySelector('.flash-close').addEventListener('click', cerrar);
+                    if (el.dataset.tipo === 'success') { setTimeout(cerrar, 6000); }
+                });
+            })();
+        </script>
+    {% endif %}
+{% endwith %}

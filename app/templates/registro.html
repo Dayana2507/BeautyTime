@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro | BeautyTime</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+{% from '_macros.html' import icon %}
+
+    <main class="auth-container">
+        <div class="auth-card auth-card--wide">
+
+            <a href="/" class="logo">
+                <span class="logo-mark" aria-hidden="true">{{ icon('sparkle', 16) }}</span>
+                BeautyTime<span class="logo-dot">.</span>
+            </a>
+
+            <h1>Crear cuenta</h1>
+            <p>Regístrate y comienza a organizar tus citas.</p>
+
+            {% include '_flash.html' %}
+
+            <form action="{{ url_for('registro') }}" method="POST">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="nombre">Nombre</label>
+                        <input type="text" id="nombre" name="nombre"
+                               placeholder="Ingresa tu nombre" maxlength="100" autocomplete="given-name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="apellido">Apellido</label>
+                        <input type="text" id="apellido" name="apellido"
+                               placeholder="Ingresa tu apellido" maxlength="100" autocomplete="family-name" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="correo">Correo electrónico</label>
+                        <input type="email" id="correo" name="correo"
+                               placeholder="ejemplo@correo.com" maxlength="150" autocomplete="email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="telefono">Teléfono</label>
+                        <input type="tel" id="telefono" name="telefono"
+                               placeholder="Ingresa tu teléfono" maxlength="20" autocomplete="tel">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="contrasena">Contraseña</label>
+                        <input type="password" id="contrasena" name="contrasena"
+                               placeholder="Crea una contraseña" autocomplete="new-password" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmar_contrasena">Confirmar contraseña</label>
+                        <input type="password" id="confirmar_contrasena"
+                               name="confirmar_contrasena"
+                               placeholder="Repite tu contraseña" autocomplete="new-password" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    Crear cuenta
+                </button>
+
+            </form>
+
+            <p class="auth-link">
+                ¿Ya tienes una cuenta?
+                <a href="{{ url_for('login') }}">Inicia sesión</a>
+            </p>
+
+            <a href="/" class="auth-back">← Volver al inicio</a>
+
+        </div>
+    </main>
+
+</body>
+</html>

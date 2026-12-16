@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrador | BeautyTime</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+{% from '_macros.html' import icon, cop %}
+
+    <header>
+        <nav class="navbar" aria-label="Navegación principal">
+
+            <a href="{{ url_for('inicio') }}" class="logo">
+                <span class="logo-mark" aria-hidden="true">{{ icon('sparkle', 16) }}</span>
+                BeautyTime<span class="logo-dot">.</span>
+            </a>
+
+            <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Abrir o cerrar el menú">
+            <label for="nav-toggle" class="nav-burger" aria-hidden="true">
+                <span></span><span></span><span></span>
+            </label>
+
+            <div class="nav-panel">
+                <div class="menu">
+                    <a href="{{ url_for('inicio') }}" class="nav-link">Inicio</a>
+                    <a href="{{ url_for('admin_panel') }}" class="nav-link active" aria-current="page">Panel Admin</a>
+                </div>
+                <div class="menu">
+                    <span class="user-chip">{{ icon('user', 15) }} Admin: {{ session.get('nombre') }}</span>
+                    <a href="{{ url_for('cerrar_sesion') }}" class="btn-ghost">Cerrar sesión</a>
+                </div>
+            </div>
+
+        </nav>
+    </header>
+
+    <main class="panel-container">
+
+        {% include '_flash.html' %}
+
+        <div class="panel-header">
+            <h1>Panel de Administración</h1>
+            <p>Gestiona servicios, profesionales, horarios y el estado de las citas.</p>
+        </div>
+
+        <!-- RESUMEN -->
+        <div class="stat-grid">
+            <div class="stat-card">
+                <span class="icon-badge">{{ icon('sparkle', 22) }}</span>
+                <div>
+                    <strong>{{ servicios | selectattr('activo') | list | length }}</strong>
+                    <span>Servicios activos</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <span class="icon-badge">{{ icon('users', 22) }}</span>
+                <div>
+                    <strong>{{ profesionales | selectattr('activo') | list | length }}</strong>
+                    <span>Profesionales activos</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <span class="icon-badge">{{ icon('calendar-check', 22) }}</span>
+                <div>
+                    <strong>{{ citas | selectattr('estado', 'equalto', 'reservada') | list | length }}</strong>
+                    <span>Citas reservadas</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <span class="icon-badge">{{ icon('calendar', 22) }}</span>
+                <div>
+                    <strong>{{ citas | length }}</strong>
+                    <span>Citas en total</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-tabs">
+            <a href="#servicios" class="chip">Servicios</a>
+            <a href="#profesionales" class="chip">Profesionales</a>
+            <a href="#asignaciones" class="chip">Asignaciones</a>
+            <a href="#horarios" class="chip">Horarios</a>
+            <a href="#citas" class="chip">Citas</a>
+        </div>
+
+        <!-- 1. GESTIONAR SERVICIOS -->
+        <section class="panel-section" id="servicios">
+            <h2>Gestionar servicios <span class="count">{{ servicios | length }}</span></h2>
+
+            <form action="{{ url_for('admin_crear_servicio') }}" method="POST" class="create-form">
+                <input type="text" name="nombre" placeholder="Nombre del servicio" aria-label="Nombre del servicio" required>
+                <input type="text" name="descripcion" placeholder="Descripción (opcional)" aria-label="Descripción">
+                <input type="number" name="duracion_minutos" placeholder="Duración (min)" aria-label="Duración en minutos" min="1" required>
+                <input type="number" step="0.01" min="0" name="precio" placeholder="Precio" aria-label="Precio" required>
+                <button type="submit" class="btn-primary">Agregar servicio</button>
+            </form>
+
+            {% if servicios %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th colspan="4">
+                                    Editar servicio
+                                    <span class="th-hint">Nombre · Descripción · Duración (min) · Precio</span>
+                                </th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in servicios %}
+                                <tr>
+                                    <td class="cell-muted">#{{ s.id_servicio }}</td>
+                                    <td colspan="4">
+                                        <form action="{{ url_for('admin_editar_servicio', id_servicio=s.id_servicio) }}" method="POST">
+                                            <input type="text" name="nombre" value="{{ s.nombre }}" aria-label="Nombre" required>
+                                            <input type="text" name="descripcion" value="{{ s.descripcion or '' }}" placeholder="Descripción" aria-label="Descripción">
+                                            <input type="number" name="duracion_minutos" value="{{ s.duracion_minutos }}" min="1" aria-label="Duración en minutos" required>
+                                            <input type="number" step="0.01" min="0" name="precio" value="{{ s.precio }}" aria-label="Precio" required>
+                                            <button type="submit" class="btn-icon" title="Guardar cambios del servicio" aria-label="Guardar cambios del servicio">{{ icon('check', 16) }}</button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-{{ 'activo' if s.activo else 'inactivo' }}">{{ 'Activo' if s.activo else 'Inactivo' }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="actions-cell">
+                                            <form action="{{ url_for('admin_toggle_servicio', id_servicio=s.id_servicio) }}" method="POST">
+                                                <button type="submit"
+                                                        class="btn-icon"
+                                                        title="{{ 'Desactivar servicio' if s.activo else 'Activar servicio' }}"
+                                                        aria-label="{{ 'Desactivar servicio' if s.activo else 'Activar servicio' }}">
+                                                    {{ icon('pause' if s.activo else 'play', 16) }}
+                                                </button>
+                                            </form>
+                                            <form action="{{ url_for('admin_eliminar_servicio', id_servicio=s.id_servicio) }}"
+                                                  method="POST"
+                                                  onsubmit="return confirm('¿Eliminar este servicio?');">
+                                                <button type="submit" class="btn-icon btn-danger" title="Eliminar servicio" aria-label="Eliminar servicio">{{ icon('trash', 16) }}</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">Aún no hay servicios. Agrega el primero con el formulario de arriba.</p>
+            {% endif %}
+        </section>
+
+        <!-- 2. GESTIONAR PROFESIONALES -->
+        <section class="panel-section" id="profesionales">
+            <h2>Gestionar profesionales <span class="count">{{ profesionales | length }}</span></h2>
+
+            <form action="{{ url_for('admin_crear_profesional') }}" method="POST" class="create-form">
+                <input type="text" name="nombre" placeholder="Nombre" aria-label="Nombre" required>
+                <input type="text" name="apellido" placeholder="Apellido" aria-label="Apellido" required>
+                <input type="text" name="telefono" placeholder="Teléfono (opcional)" aria-label="Teléfono">
+                <input type="email" name="correo" placeholder="Correo (opcional)" aria-label="Correo">
+                <button type="submit" class="btn-primary">Agregar profesional</button>
+            </form>
+
+            {% if profesionales %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th colspan="3">
+                                    Editar profesional
+                                    <span class="th-hint">Nombre · Apellido · Teléfono · Correo</span>
+                                </th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in profesionales %}
+                                <tr>
+                                    <td class="cell-muted">#{{ p.id_profesional }}</td>
+                                    <td colspan="3">
+                                        <form action="{{ url_for('admin_editar_profesional', id_profesional=p.id_profesional) }}" method="POST">
+                                            <input type="text" name="nombre" value="{{ p.nombre }}" aria-label="Nombre" required>
+                                            <input type="text" name="apellido" value="{{ p.apellido }}" aria-label="Apellido" required>
+                                            <input type="text" name="telefono" value="{{ p.telefono or '' }}" placeholder="Teléfono" aria-label="Teléfono">
+                                            <input type="email" name="correo" value="{{ p.correo or '' }}" placeholder="Correo" aria-label="Correo">
+                                            <button type="submit" class="btn-icon" title="Guardar cambios del profesional" aria-label="Guardar cambios del profesional">{{ icon('check', 16) }}</button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-{{ 'activo' if p.activo else 'inactivo' }}">{{ 'Activo' if p.activo else 'Inactivo' }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="actions-cell">
+                                            <form action="{{ url_for('admin_toggle_profesional', id_profesional=p.id_profesional) }}" method="POST">
+                                                <button type="submit"
+                                                        class="btn-icon"
+                                                        title="{{ 'Desactivar profesional' if p.activo else 'Activar profesional' }}"
+                                                        aria-label="{{ 'Desactivar profesional' if p.activo else 'Activar profesional' }}">
+                                                    {{ icon('pause' if p.activo else 'play', 16) }}
+                                                </button>
+                                            </form>
+                                            <form action="{{ url_for('admin_eliminar_profesional', id_profesional=p.id_profesional) }}"
+                                                  method="POST"
+                                                  onsubmit="return confirm('¿Eliminar este profesional?');">
+                                                <button type="submit" class="btn-icon btn-danger" title="Eliminar profesional" aria-label="Eliminar profesional">{{ icon('trash', 16) }}</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">Aún no hay profesionales registrados.</p>
+            {% endif %}
+        </section>
+
+        <!-- 3. ASIGNAR SERVICIOS A PROFESIONALES -->
+        <section class="panel-section" id="asignaciones">
+            <h2>Asignar servicios a profesionales <span class="count">{{ asignaciones | length }}</span></h2>
+
+            <form action="{{ url_for('admin_asignar_servicio') }}" method="POST" class="assign-form" id="assign-form">
+
+                <div class="form-group">
+                    <label for="asig-prof"><span class="step-num">1</span> Profesional</label>
+                    <select id="asig-prof" name="id_profesional" required>
+                        <option value="">Selecciona profesional</option>
+                        {% for p in profesionales %}
+                            {% set ids = asignaciones | selectattr('id_profesional', 'equalto', p.id_profesional) | map(attribute='id_servicio') | list %}
+                            <option value="{{ p.id_profesional }}" data-asignados="{{ ids | join(',') }}">
+                                {{ p.nombre }} {{ p.apellido }} {{ '(Inactivo)' if not p.activo }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <div class="picker-head">
+                        <span class="picker-title" id="picker-title"><span class="step-num">2</span> Servicios a asignar</span>
+                        <span class="picker-actions">
+                            <button type="button" class="link-btn" id="pick-all">Marcar todos</button>
+                            <button type="button" class="link-btn" id="pick-none">Limpiar</button>
+                        </span>
+                    </div>
+
+                    {% if servicios %}
+                        <div class="check-grid" role="group" aria-labelledby="picker-title">
+                            {% for s in servicios %}
+                                <label class="check-chip">
+                                    <input type="checkbox" name="id_servicio" value="{{ s.id_servicio }}">
+                                    <span class="check-chip-body">
+                                        <span class="check-box">{{ icon('check', 14) }}</span>
+                                        <span class="check-name">{{ s.nombre }}</span>
+                                        <span class="check-min">{{ s.duracion_minutos }} min{{ ' · inactivo' if not s.activo }}</span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-state">Primero crea al menos un servicio.</p>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn-primary" id="assign-btn" disabled>Asignar servicios</button>
+            </form>
+
+            {% if asignaciones %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Profesional</th>
+                                <th>Servicio asignado</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in asignaciones %}
+                                <tr>
+                                    <td><strong>{{ a.prof_nombre }} {{ a.prof_apellido }}</strong></td>
+                                    <td>{{ a.servicio_nombre }}</td>
+                                    <td>
+                                        <div class="actions-cell">
+                                            <form action="{{ url_for('admin_eliminar_asignacion') }}"
+                                                  method="POST"
+                                                  onsubmit="return confirm('¿Quitar esta asignación?');">
+                                                <input type="hidden" name="id_profesional" value="{{ a.id_profesional }}">
+                                                <input type="hidden" name="id_servicio" value="{{ a.id_servicio }}">
+                                                <button type="submit" class="btn-icon btn-danger" title="Quitar asignación" aria-label="Quitar asignación">{{ icon('trash', 16) }}</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">Aún no hay servicios asignados a profesionales.</p>
+            {% endif %}
+        </section>
+
+        <!-- 4. GESTIONAR HORARIOS -->
+        <section class="panel-section" id="horarios">
+            <h2>Gestionar horarios de profesionales <span class="count">{{ horarios | length }}</span></h2>
+
+            <form action="{{ url_for('admin_crear_horario') }}" method="POST" class="create-form">
+                <select name="id_profesional" aria-label="Profesional" required>
+                    <option value="">Selecciona profesional</option>
+                    {% for p in profesionales %}
+                        <option value="{{ p.id_profesional }}">
+                            {{ p.nombre }} {{ p.apellido }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <select name="dia_semana" aria-label="Día de la semana" required>
+                    <option value="">Día de la semana</option>
+                    <option value="lunes">Lunes</option>
+                    <option value="martes">Martes</option>
+                    <option value="miercoles">Miércoles</option>
+                    <option value="jueves">Jueves</option>
+                    <option value="viernes">Viernes</option>
+                    <option value="sabado">Sábado</option>
+                    <option value="domingo">Domingo</option>
+                </select>
+
+                <input type="time" name="hora_inicio" aria-label="Hora de inicio" required>
+                <input type="time" name="hora_fin" aria-label="Hora de fin" required>
+
+                <button type="submit" class="btn-primary">Guardar horario</button>
+            </form>
+
+            {% if horarios %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Profesional</th>
+                                <th colspan="3">
+                                    Editar horario
+                                    <span class="th-hint">Día · Hora inicio · Hora fin</span>
+                                </th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in horarios %}
+                                <tr>
+                                    <td><strong>{{ h.prof_nombre }} {{ h.prof_apellido }}</strong></td>
+                                    <td colspan="3">
+                                        <form action="{{ url_for('admin_editar_horario', id_horario=h.id_horario) }}" method="POST">
+                                            <select name="dia_semana" aria-label="Día de la semana" required>
+                                                {% for d in ['lunes','martes','miercoles','jueves','viernes','sabado','domingo'] %}
+                                                    <option value="{{ d }}" {{ 'selected' if h.dia_semana == d }}>{{ d | capitalize }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <input type="time" name="hora_inicio" value="{{ h.inicio_hm }}" aria-label="Hora de inicio" required>
+                                            <input type="time" name="hora_fin" value="{{ h.fin_hm }}" aria-label="Hora de fin" required>
+                                            <button type="submit" class="btn-icon" title="Guardar cambios del horario" aria-label="Guardar cambios del horario">{{ icon('check', 16) }}</button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-{{ 'activo' if h.activo else 'inactivo' }}">{{ 'Activo' if h.activo else 'Inactivo' }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="actions-cell">
+                                            <form action="{{ url_for('admin_toggle_horario', id_horario=h.id_horario) }}" method="POST">
+                                                <button type="submit"
+                                                        class="btn-icon"
+                                                        title="{{ 'Desactivar horario' if h.activo else 'Activar horario' }}"
+                                                        aria-label="{{ 'Desactivar horario' if h.activo else 'Activar horario' }}">
+                                                    {{ icon('pause' if h.activo else 'play', 16) }}
+                                                </button>
+                                            </form>
+                                            <form action="{{ url_for('admin_eliminar_horario', id_horario=h.id_horario) }}"
+                                                  method="POST"
+                                                  onsubmit="return confirm('¿Eliminar este horario?');">
+                                                <button type="submit" class="btn-icon btn-danger" title="Eliminar horario" aria-label="Eliminar horario">{{ icon('trash', 16) }}</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">Aún no hay horarios configurados.</p>
+            {% endif %}
+        </section>
+
+        <!-- 5. CITAS REGISTRADAS -->
+        <section class="panel-section" id="citas">
+            <h2>Todas las citas <span class="count">{{ citas | length }}</span></h2>
+
+            {% if citas %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Fecha</th>
+                                <th>Hora</th>
+                                <th>Cliente</th>
+                                <th>Servicio</th>
+                                <th>Profesional</th>
+                                <th>Precio</th>
+                                <th>Estado</th>
+                                <th>Cambiar estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in citas %}
+                                <tr>
+                                    <td class="cell-muted">#{{ c.id_cita }}</td>
+                                    <td>{{ c.fecha }}</td>
+                                    <td>{{ c.hora_inicio }} - {{ c.hora_fin }}</td>
+                                    <td>
+                                        <strong>{{ c.cli_nombre }} {{ c.cli_apellido }}</strong><br>
+                                        <span class="cell-muted">{{ c.cli_correo }}</span>
+                                    </td>
+                                    <td>{{ c.servicio_nombre }}</td>
+                                    <td>{{ c.prof_nombre }} {{ c.prof_apellido }}</td>
+                                    <td>{{ cop(c.precio) }}</td>
+                                    <td><span class="badge badge-{{ c.estado }}">{{ c.estado }}</span></td>
+                                    <td>
+                                        <form action="{{ url_for('admin_estado_cita', id_cita=c.id_cita) }}" method="POST">
+                                            <select name="estado" aria-label="Nuevo estado de la cita">
+                                                <option value="reservada" {{ 'selected' if c.estado == 'reservada' }}>reservada</option>
+                                                <option value="completada" {{ 'selected' if c.estado == 'completada' }}>completada</option>
+                                                <option value="cancelada" {{ 'selected' if c.estado == 'cancelada' }}>cancelada</option>
+                                            </select>
+                                            <button type="submit" class="btn-icon" title="Actualizar estado" aria-label="Actualizar estado">{{ icon('check', 16) }}</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">No hay citas registradas aún.</p>
+            {% endif %}
+        </section>
+
+    </main>
+
+    <script>
+        (function () {
+            var form = document.getElementById('assign-form');
+            if (!form) return;
+            var selProf = document.getElementById('asig-prof');
+            var checks = form.querySelectorAll('input[name="id_servicio"]');
+            var btn = document.getElementById('assign-btn');
+
+            function actualizar() {
+                var n = form.querySelectorAll('input[name="id_servicio"]:checked').length;
+                btn.disabled = !selProf.value || n === 0;
+                btn.textContent = n > 1 ? 'Asignar ' + n + ' servicios'
+                                : n === 1 ? 'Asignar 1 servicio' : 'Asignar servicios';
+            }
+
+            /* Al elegir profesional, los servicios que ya tiene quedan marcados como "ya asignado" */
+            function marcarAsignados() {
+                var opt = selProf.options[selProf.selectedIndex];
+                var asignados = (opt && opt.dataset.asignados) ? opt.dataset.asignados.split(',') : [];
+                checks.forEach(function (c) {
+                    var ya = asignados.indexOf(c.value) !== -1;
+                    c.disabled = ya;
+                    if (ya) c.checked = false;
+                });
+                actualizar();
+            }
+
+            selProf.addEventListener('change', marcarAsignados);
+            checks.forEach(function (c) { c.addEventListener('change', actualizar); });
+
+            document.getElementById('pick-all').addEventListener('click', function () {
+                checks.forEach(function (c) { if (!c.disabled) c.checked = true; });
+                actualizar();
+            });
+            document.getElementById('pick-none').addEventListener('click', function () {
+                checks.forEach(function (c) { c.checked = false; });
+                actualizar();
+            });
+
+            marcarAsignados();
+        })();
+    </script>
+
+</body>
+</html>

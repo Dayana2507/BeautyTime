@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cliente | BeautyTime</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+{% from '_macros.html' import icon, cop %}
+
+    <header>
+        <nav class="navbar" aria-label="Navegación principal">
+
+            <a href="{{ url_for('inicio') }}" class="logo">
+                <span class="logo-mark" aria-hidden="true">{{ icon('sparkle', 16) }}</span>
+                BeautyTime<span class="logo-dot">.</span>
+            </a>
+
+            <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Abrir o cerrar el menú">
+            <label for="nav-toggle" class="nav-burger" aria-hidden="true">
+                <span></span><span></span><span></span>
+            </label>
+
+            <div class="nav-panel">
+                <div class="menu">
+                    <a href="{{ url_for('inicio') }}" class="nav-link">Inicio</a>
+                    <a href="{{ url_for('cliente_panel') }}" class="nav-link active" aria-current="page">Mi panel</a>
+                </div>
+                <div class="menu">
+                    <span class="user-chip">{{ icon('user', 15) }} Hola, {{ session.get('nombre') }}</span>
+                    <a href="{{ url_for('cerrar_sesion') }}" class="btn-ghost">Cerrar sesión</a>
+                </div>
+            </div>
+
+        </nav>
+    </header>
+
+    <main class="panel-container">
+
+        {% include '_flash.html' %}
+
+        <div class="panel-header">
+            <h1>Panel del Cliente</h1>
+            <p>Consulta los servicios, reserva tu próxima cita y revisa tu historial.</p>
+        </div>
+
+        <div class="panel-tabs">
+            <a href="#servicios" class="chip">Servicios</a>
+            <a href="#horarios" class="chip">Horarios</a>
+            <a href="#reservar" class="chip">Reservar</a>
+            <a href="#mis-citas" class="chip">Mis citas</a>
+        </div>
+
+        <!-- 1. SERVICIOS DISPONIBLES -->
+        <section class="panel-section" id="servicios">
+            <h2>Servicios disponibles <span class="count">{{ servicios | length }}</span></h2>
+            {% if servicios %}
+                <div class="catalog-grid">
+                    {% for s in servicios %}
+                        {% set profs = asignaciones | selectattr('id_servicio', 'equalto', s.id_servicio) | list %}
+                        <article class="catalog-item">
+                            <div class="catalog-top">
+                                <h4>{{ s.nombre }}</h4>
+                                <span class="price-tag">{{ cop(s.precio) }}</span>
+                            </div>
+                            <p>{{ s.descripcion or 'Sin descripción' }}</p>
+                            <div class="tag-list">
+                                {% for a in profs %}
+                                    <span class="tag">{{ a.nombre }} {{ a.apellido }}</span>
+                                {% else %}
+                                    <span class="tag">Sin asignar</span>
+                                {% endfor %}
+                            </div>
+                            <div class="catalog-meta">
+                                <span class="pill">{{ icon('clock', 15) }} {{ s.duracion_minutos }} min</span>
+                                <a href="#reservar" class="btn-card js-pick" data-servicio="{{ s.id_servicio }}">Reservar {{ icon('arrow-right', 15) }}</a>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-state">No hay servicios activos por el momento.</p>
+            {% endif %}
+        </section>
+
+        <!-- 2. HORARIOS DE PROFESIONALES -->
+        <section class="panel-section" id="horarios">
+            <h2>Horarios laborales de profesionales</h2>
+            {% if horarios %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Profesional</th>
+                                <th>Día</th>
+                                <th>Desde</th>
+                                <th>Hasta</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in horarios %}
+                                <tr>
+                                    <td><strong>{{ h.nombre }} {{ h.apellido }}</strong></td>
+                                    <td>{{ h.dia_semana | capitalize }}</td>
+                                    <td>{{ h.hora_inicio }}</td>
+                                    <td>{{ h.hora_fin }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">No hay horarios configurados aún.</p>
+            {% endif %}
+        </section>
+
+        <!-- 3. RESERVAR CITA -->
+        <section class="panel-section" id="reservar">
+            <h2>Reservar una cita</h2>
+
+            <div class="booking-layout">
+
+                <form action="{{ url_for('reservar_cita') }}" method="POST" class="booking-form">
+
+                    <div class="form-group full">
+                        <label for="id_servicio"><span class="step-num">1</span> Servicio</label>
+                        <select id="id_servicio" name="id_servicio" required>
+                            <option value="">Selecciona un servicio</option>
+                            {% for s in servicios %}
+                                <option value="{{ s.id_servicio }}"
+                                        data-nombre="{{ s.nombre }}"
+                                        data-duracion="{{ s.duracion_minutos }}"
+                                        data-precio="{{ s.precio }}">
+                                    {{ s.nombre }} ({{ s.duracion_minutos }} min - {{ cop(s.precio) }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="id_profesional"><span class="step-num">2</span> Profesional</label>
+                        <select id="id_profesional" name="id_profesional" required>
+                            <option value="">Selecciona un profesional</option>
+                            {% set vistos = [] %}
+                            {% for a in asignaciones %}
+                                {% if a.id_profesional not in vistos %}
+                                    {% set _ = vistos.append(a.id_profesional) %}
+                                    {% set ids = asignaciones | selectattr('id_profesional', 'equalto', a.id_profesional) | map(attribute='id_servicio') | list %}
+                                    <option value="{{ a.id_profesional }}" data-servicios="{{ ids | join(',') }}">
+                                        {{ a.nombre }} {{ a.apellido }}
+                                    </option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="fecha"><span class="step-num">3</span> Fecha</label>
+                        <input type="date" id="fecha" name="fecha" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="hora_inicio"><span class="step-num">4</span> Hora de inicio</label>
+                        <input type="time" id="hora_inicio" name="hora_inicio" required>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Confirmar reserva</button>
+                </form>
+
+                <aside class="booking-summary" aria-live="polite">
+                    <h3>Resumen de tu cita</h3>
+                    <dl class="summary-list">
+                        <div><dt>Servicio</dt><dd id="res-servicio">—</dd></div>
+                        <div><dt>Profesional</dt><dd id="res-profesional">—</dd></div>
+                        <div><dt>Fecha</dt><dd id="res-fecha">—</dd></div>
+                        <div><dt>Hora</dt><dd id="res-hora">—</dd></div>
+                        <div><dt>Duración</dt><dd id="res-duracion">—</dd></div>
+                        <div class="summary-total"><dt>Total</dt><dd id="res-precio">—</dd></div>
+                    </dl>
+                    <p class="summary-hint">
+                        Al elegir un servicio, solo verás los profesionales que lo realizan.
+                        La disponibilidad final se valida al confirmar.
+                    </p>
+                </aside>
+
+            </div>
+        </section>
+
+        <!-- 4. MIS CITAS -->
+        <section class="panel-section" id="mis-citas">
+            <h2>Mis citas <span class="count">{{ mis_citas | length }}</span></h2>
+            {% if mis_citas %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Hora inicio</th>
+                                <th>Hora fin</th>
+                                <th>Servicio</th>
+                                <th>Profesional</th>
+                                <th>Precio</th>
+                                <th>Estado</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in mis_citas %}
+                                <tr>
+                                    <td>{{ c.fecha }}</td>
+                                    <td>{{ c.hora_inicio }}</td>
+                                    <td>{{ c.hora_fin }}</td>
+                                    <td><strong>{{ c.servicio_nombre }}</strong></td>
+                                    <td>{{ c.prof_nombre }} {{ c.prof_apellido }}</td>
+                                    <td>{{ cop(c.precio) }}</td>
+                                    <td><span class="badge badge-{{ c.estado }}">{{ c.estado }}</span></td>
+                                    <td>
+                                        {% if c.estado == 'reservada' %}
+                                            <form action="{{ url_for('cancelar_cita', id_cita=c.id_cita) }}"
+                                                  method="POST"
+                                                  onsubmit="return confirm('¿Deseas cancelar esta cita?');">
+                                                <button type="submit" class="btn-cancel">Cancelar</button>
+                                            </form>
+                                        {% else %}
+                                            <span class="cell-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">Aún no tienes citas registradas.</p>
+            {% endif %}
+        </section>
+
+    </main>
+
+    <script>
+        (function () {
+            var selServ = document.getElementById('id_servicio');
+            var selProf = document.getElementById('id_profesional');
+            var inpFecha = document.getElementById('fecha');
+            var inpHora = document.getElementById('hora_inicio');
+
+            var resServ = document.getElementById('res-servicio');
+            var resProf = document.getElementById('res-profesional');
+            var resFecha = document.getElementById('res-fecha');
+            var resHora = document.getElementById('res-hora');
+            var resDur = document.getElementById('res-duracion');
+            var resPrecio = document.getElementById('res-precio');
+
+            /* No permitir fechas pasadas (usa la fecha local, no UTC) */
+            var hoy = new Date();
+            var mm = String(hoy.getMonth() + 1).padStart(2, '0');
+            var dd = String(hoy.getDate()).padStart(2, '0');
+            inpFecha.min = hoy.getFullYear() + '-' + mm + '-' + dd;
+
+            function dos(n) { return String(n).padStart(2, '0'); }
+
+            function formatoHora(hhmm, sumarMin) {
+                var p = hhmm.split(':');
+                var total = parseInt(p[0], 10) * 60 + parseInt(p[1], 10) + (sumarMin || 0);
+                if (total >= 24 * 60) return null;
+                var h = Math.floor(total / 60), m = total % 60;
+                var suf = h >= 12 ? 'pm' : 'am';
+                var h12 = h % 12 === 0 ? 12 : h % 12;
+                return h12 + ':' + dos(m) + ' ' + suf;
+            }
+
+            function actualizar() {
+                var optServ = selServ.options[selServ.selectedIndex];
+                var idServ = selServ.value;
+
+                /* Mostrar solo los profesionales que realizan el servicio elegido */
+                Array.prototype.forEach.call(selProf.options, function (o) {
+                    if (!o.value) return;
+                    var lista = (o.dataset.servicios || '').split(',');
+                    var ok = !idServ || lista.indexOf(idServ) !== -1;
+                    o.hidden = !ok;
+                    o.disabled = !ok;
+                });
+                if (selProf.selectedIndex > 0 && selProf.options[selProf.selectedIndex].disabled) {
+                    selProf.value = '';
+                }
+
+                /* Resumen */
+                var dur = idServ ? parseInt(optServ.dataset.duracion, 10) : null;
+                var precio = idServ ? parseFloat(optServ.dataset.precio) : null;
+
+                resServ.textContent = idServ ? optServ.dataset.nombre : '—';
+                resProf.textContent = selProf.value ? selProf.options[selProf.selectedIndex].text.trim() : '—';
+                resDur.textContent = dur ? dur + ' min' : '—';
+                resPrecio.textContent = precio !== null && !isNaN(precio)
+                    ? '$' + precio.toLocaleString('es-CO') : '—';
+
+                if (inpFecha.value) {
+                    var f = inpFecha.value.split('-');
+                    var fecha = new Date(parseInt(f[0], 10), parseInt(f[1], 10) - 1, parseInt(f[2], 10));
+                    resFecha.textContent = fecha.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+                } else {
+                    resFecha.textContent = '—';
+                }
+
+                if (inpHora.value) {
+                    var ini = formatoHora(inpHora.value, 0);
+                    var fin = dur ? formatoHora(inpHora.value, dur) : null;
+                    resHora.textContent = fin ? ini + ' a ' + fin : ini;
+                } else {
+                    resHora.textContent = '—';
+                }
+            }
+
+            [selServ, selProf, inpFecha, inpHora].forEach(function (el) {
+                el.addEventListener('change', actualizar);
+                el.addEventListener('input', actualizar);
+            });
+
+            /* Botón "Reservar" de cada tarjeta de servicio */
+            document.querySelectorAll('.js-pick').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    selServ.value = btn.dataset.servicio;
+                    actualizar();
+                });
+            });
+
+            actualizar();
+        })();
+    </script>
+
+</body>
+</html>

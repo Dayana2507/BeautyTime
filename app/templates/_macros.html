@@ -1,0 +1,57 @@
+{# ==========================================================
+   Macros compartidas: iconos SVG y formato de precio.
+   Uso:  {% from '_macros.html' import icon, cop %}
+   ========================================================== #}
+
+{% macro icon(nombre, tam=18) -%}
+<svg class="icon" width="{{ tam }}" height="{{ tam }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    {%- if nombre == 'sparkle' -%}
+        <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
+    {%- elif nombre == 'clock' -%}
+        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+    {%- elif nombre == 'calendar' -%}
+        <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+    {%- elif nombre == 'calendar-check' -%}
+        <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 16l2 2 4-4"/>
+    {%- elif nombre == 'heart' -%}
+        <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"/>
+    {%- elif nombre == 'users' -%}
+        <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/>
+    {%- elif nombre == 'layers' -%}
+        <path d="M12 2l10 5-10 5L2 7l10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+    {%- elif nombre == 'shield' -%}
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
+    {%- elif nombre == 'search' -%}
+        <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
+    {%- elif nombre == 'check' -%}
+        <path d="M5 12.5l4.5 4.5L19 7"/>
+    {%- elif nombre == 'check-circle' -%}
+        <circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>
+    {%- elif nombre == 'alert' -%}
+        <circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/>
+    {%- elif nombre == 'edit' -%}
+        <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+    {%- elif nombre == 'pause' -%}
+        <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+    {%- elif nombre == 'play' -%}
+        <path d="M6 4l14 8-14 8V4z"/>
+    {%- elif nombre == 'trash' -%}
+        <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
+    {%- elif nombre == 'arrow-right' -%}
+        <path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>
+    {%- elif nombre == 'user' -%}
+        <circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1"/>
+    {%- endif -%}
+</svg>
+{%- endmacro %}
+
+
+{# Precio: $25.000 (sin decimales si es entero) o $25.000,50 #}
+{% macro cop(valor) -%}
+{%- set n = valor | float -%}
+{%- if n == (n | int) -%}
+${{ "{:,.0f}".format(n).replace(',', '.') }}
+{%- else -%}
+${{ "{:,.2f}".format(n).replace(',', 'X').replace('.', ',').replace('X', '.') }}
+{%- endif -%}
+{%- endmacro %}

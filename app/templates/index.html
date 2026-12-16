@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>BeautyTime | Agenda tu belleza</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+
+<body>
+{% from '_macros.html' import icon, cop %}
+
+    <!-- ENCABEZADO -->
+    <header>
+        <nav class="navbar" aria-label="Navegación principal">
+
+            <a href="{{ url_for('inicio') }}" class="logo">
+                <span class="logo-mark" aria-hidden="true">{{ icon('sparkle', 16) }}</span>
+                BeautyTime<span class="logo-dot">.</span>
+            </a>
+
+            <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Abrir o cerrar el menú">
+            <label for="nav-toggle" class="nav-burger" aria-hidden="true">
+                <span></span><span></span><span></span>
+            </label>
+
+            <div class="nav-panel">
+
+                <div class="menu">
+                    <a href="#inicio" class="nav-link">Inicio</a>
+                    <a href="#servicios" class="nav-link">Servicios</a>
+                    <a href="#nosotros" class="nav-link">Nosotros</a>
+                </div>
+
+                <div class="menu">
+
+                    {% if session.get('id_usuario') %}
+
+                        <span class="user-chip">
+                            {{ icon('user', 15) }} Hola, {{ session.get('nombre') }}
+                        </span>
+
+                        {% if session.get('rol') == 'admin' %}
+                            <a href="{{ url_for('admin_panel') }}" class="btn-primary btn-sm">
+                                Panel Admin
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('cliente_panel') }}" class="btn-primary btn-sm">
+                                Mis citas y reservas
+                            </a>
+                        {% endif %}
+
+                        <a href="{{ url_for('cerrar_sesion') }}" class="btn-ghost">
+                            Cerrar sesión
+                        </a>
+
+                    {% else %}
+
+                        <a href="{{ url_for('login') }}" class="btn-ghost">
+                            Iniciar sesión
+                        </a>
+
+                        <a href="{{ url_for('registro') }}" class="btn-primary btn-sm">
+                            Registrarse
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </nav>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main>
+
+        <!-- MENSAJES FLASH -->
+        {% include '_flash.html' %}
+
+        <!-- INICIO -->
+        <section class="hero" id="inicio">
+
+            <div class="hero-content">
+
+                <span class="subtitle">
+                    TU MOMENTO, TU BIENESTAR
+                </span>
+
+                <h1>
+                    Tu belleza merece<br>
+                    <span>su propio tiempo.</span>
+                </h1>
+
+                <p>
+                    Organiza tus citas de belleza y cuidado personal de manera fácil,
+                    rápida y desde un solo lugar. Consulta precios, conoce cuánto dura
+                    cada procedimiento y reserva con horarios reales sin cruces.
+                </p>
+
+                <ul class="hero-highlights">
+                    <li>Duración estimada visible antes de agendar</li>
+                    <li>Disponibilidad validada según profesional y horario</li>
+                    <li>Reserva o cancela tus citas en segundos</li>
+                </ul>
+
+                <div class="hero-actions">
+                    <a href="#servicios" class="btn-primary">
+                        Conoce nuestros servicios
+                    </a>
+
+                    {% if session.get('id_usuario') %}
+                        {% if session.get('rol') == 'admin' %}
+                            <a href="{{ url_for('admin_panel') }}" class="btn-secondary">
+                                Ir al Panel Admin
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('cliente_panel') }}" class="btn-secondary">
+                                Agendar ahora
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{{ url_for('registro') }}" class="btn-secondary">
+                            Crear mi cuenta
+                        </a>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <div class="hero-decoration">
+
+                <div class="circle">
+                    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="BeautyTime" class="hero-logo-img">
+                </div>
+
+                <!-- Tarjetas decorativas (ilustran cómo se ve una cita) -->
+                <div class="float-card float-card--top" aria-hidden="true">
+                    <span class="float-icon">{{ icon('calendar-check', 20) }}</span>
+                    <span>
+                        <strong>Tu próxima cita</strong>
+                        <small>Manicure · 3:30 pm</small>
+                    </span>
+                </div>
+
+                <div class="float-card float-card--bottom" aria-hidden="true">
+                    <span class="float-icon">{{ icon('clock', 20) }}</span>
+                    <span>
+                        <strong>Duración estimada</strong>
+                        <small>45 min · sin cruces</small>
+                    </span>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- SERVICIOS -->
+        <section class="services" id="servicios">
+
+            <span class="subtitle">
+                DESCUBRE BEAUTYTIME
+            </span>
+
+            <h2>Todo para tu cuidado personal</h2>
+            <p class="section-intro">
+                Explora nuestras categorías de atención y revisa los tratamientos disponibles
+                con su tiempo estimado y tarifa transparente.
+            </p>
+
+            <!-- CATÁLOGO ACTIVO DESDE LA BASE DE DATOS -->
+            <div class="catalog-box">
+
+                {% if servicios %}
+
+                    {% if not session.get('id_usuario') %}
+                        <p class="guest-note">
+                            {{ icon('user', 16) }}
+                            <span>Para reservar necesitas una cuenta.
+                                <a href="{{ url_for('login') }}">Inicia sesión</a> o
+                                <a href="{{ url_for('registro') }}">regístrate</a>.</span>
+                        </p>
+                    {% endif %}
+
+                    <div class="catalog-toolbar">
+                        <div class="search-box">
+                            {{ icon('search', 18) }}
+                            <input type="search" id="catalog-search" placeholder="Buscar un servicio…" aria-label="Buscar un servicio" autocomplete="off">
+                        </div>
+
+                        <div class="chips" role="group" aria-label="Filtrar por duración">
+                            <button type="button" class="chip is-active" data-filter="all">Todos</button>
+                            <button type="button" class="chip" data-filter="short">Hasta 30 min</button>
+                            <button type="button" class="chip" data-filter="mid">31 a 60 min</button>
+                            <button type="button" class="chip" data-filter="long">Más de 60 min</button>
+                        </div>
+                    </div>
+
+                    <div class="catalog-grid" id="catalog-grid">
+                        {% for s in servicios %}
+                            <article class="catalog-item"
+                                     data-nombre="{{ s.nombre | lower }}"
+                                     data-duracion="{{ s.duracion_minutos }}">
+                                <div class="catalog-top">
+                                    <h4>{{ s.nombre }}</h4>
+                                    <span class="price-tag">{{ cop(s.precio) }}</span>
+                                </div>
+                                <p>{{ s.descripcion or 'Tratamiento de cuidado personal disponible para reserva.' }}</p>
+                                <div class="catalog-meta">
+                                    <span class="pill">{{ icon('clock', 15) }} {{ s.duracion_minutos }} min</span>
+                                    {% if session.get('id_usuario') and session.get('rol') != 'admin' %}
+                                        <a href="{{ url_for('cliente_panel') }}" class="btn-card">Reservar {{ icon('arrow-right', 15) }}</a>
+                                    {% elif not session.get('id_usuario') %}
+                                        <a href="{{ url_for('login') }}" class="btn-card" title="Inicia sesión para reservar">Reservar {{ icon('arrow-right', 15) }}</a>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+
+                    <p class="empty-catalog" id="catalog-empty" hidden>
+                        No encontramos servicios con ese filtro. Prueba con otra búsqueda.
+                    </p>
+
+                {% else %}
+                    <p class="empty-catalog">
+                        Aún no hay servicios activos publicados. Si eres administrador, puedes agregarlos desde el Panel Admin.
+                    </p>
+                {% endif %}
+            </div>
+
+            <!-- BENEFICIOS -->
+            <div class="service-grid">
+
+                <article class="service-card">
+                    <span class="icon-badge">{{ icon('sparkle', 22) }}</span>
+                    <h3>Servicios variados</h3>
+                    <p>
+                        Peluquería, barbería, manicure, pedicure y tratamientos estéticos
+                        organizados con información clara de cada procedimiento.
+                    </p>
+                </article>
+
+                <article class="service-card">
+                    <span class="icon-badge">{{ icon('clock', 22) }}</span>
+                    <h3>Agendamiento inteligente</h3>
+                    <p>
+                        El sistema calcula automáticamente la hora de finalización según
+                        la duración del servicio y bloquea horarios ocupados.
+                    </p>
+                </article>
+
+                <article class="service-card">
+                    <span class="icon-badge">{{ icon('heart', 22) }}</span>
+                    <h3>Bienestar y puntualidad</h3>
+                    <p>
+                        Conoce de antemano el tiempo que tomará tu cita para organizar
+                        mejor tu día y disfrutar tu espacio sin prisas.
+                    </p>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- NOSOTROS -->
+        <section class="about" id="nosotros">
+
+            <span class="subtitle">
+                SOBRE BEAUTYTIME
+            </span>
+
+            <h2>Tu tiempo es importante</h2>
+
+            <p>
+                BeautyTime nace para reemplazar las anotaciones dispersas, llamadas
+                repetidas y confusiones de horario en los establecimientos de belleza
+                y cuidado personal. Centralizamos la información de clientes, profesionales,
+                servicios y citas para ofrecer una experiencia ordenada y confiable.
+            </p>
+
+            <div class="about-pillars">
+                <div class="pillar-card">
+                    <span class="icon-badge">{{ icon('shield', 20) }}</span>
+                    <strong>0 cruces de citas</strong>
+                    <span>Validación automática de disponibilidad por profesional, día y duración.</span>
+                </div>
+                <div class="pillar-card">
+                    <span class="icon-badge">{{ icon('clock', 20) }}</span>
+                    <strong>Tiempos transparentes</strong>
+                    <span>Cada servicio indica su duración aproximada para planificar mejor tu agenda.</span>
+                </div>
+                <div class="pillar-card">
+                    <span class="icon-badge">{{ icon('layers', 20) }}</span>
+                    <strong>Gestión centralizada</strong>
+                    <span>Profesionales, horarios y estados de citas organizados en un solo lugar.</span>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+    <footer>
+
+        <div class="footer-grid">
+
+            <div class="footer-brand">
+                <a href="{{ url_for('inicio') }}" class="logo">
+                    <span class="logo-mark" aria-hidden="true">{{ icon('sparkle', 16) }}</span>
+                    BeautyTime<span class="logo-dot">.</span>
+                </a>
+                <p>Tu momento, tu bienestar. Agenda tus citas de belleza sin cruces y con tiempos claros.</p>
+            </div>
+
+            <div>
+                <h4>Explora</h4>
+                <ul>
+                    <li><a href="#inicio">Inicio</a></li>
+                    <li><a href="#servicios">Servicios</a></li>
+                    <li><a href="#nosotros">Nosotros</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4>Tu cuenta</h4>
+                <ul>
+                    {% if session.get('id_usuario') %}
+                        {% if session.get('rol') == 'admin' %}
+                            <li><a href="{{ url_for('admin_panel') }}">Panel Admin</a></li>
+                        {% else %}
+                            <li><a href="{{ url_for('cliente_panel') }}">Mis citas y reservas</a></li>
+                        {% endif %}
+                        <li><a href="{{ url_for('cerrar_sesion') }}">Cerrar sesión</a></li>
+                    {% else %}
+                        <li><a href="{{ url_for('login') }}">Iniciar sesión</a></li>
+                        <li><a href="{{ url_for('registro') }}">Registrarse</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            © 2026 BeautyTime. Todos los derechos reservados.
+        </div>
+
+    </footer>
+
+    <script>
+        (function () {
+            /* --- Cierra el menú móvil al elegir una sección --- */
+            var toggle = document.getElementById('nav-toggle');
+            document.querySelectorAll('.nav-panel a').forEach(function (a) {
+                a.addEventListener('click', function () { toggle.checked = false; });
+            });
+
+            /* --- Enlace activo según la sección visible --- */
+            var links = document.querySelectorAll('.menu .nav-link[href^="#"]');
+            var secciones = ['inicio', 'servicios', 'nosotros']
+                .map(function (id) { return document.getElementById(id); })
+                .filter(Boolean);
+
+            if ('IntersectionObserver' in window) {
+                var observer = new IntersectionObserver(function (entradas) {
+                    entradas.forEach(function (e) {
+                        if (e.isIntersecting) {
+                            links.forEach(function (l) {
+                                l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+                            });
+                        }
+                    });
+                }, { rootMargin: '-35% 0px -55% 0px' });
+                secciones.forEach(function (s) { observer.observe(s); });
+            }
+
+            /* --- Búsqueda y filtro del catálogo --- */
+            var buscador = document.getElementById('catalog-search');
+            var tarjetas = document.querySelectorAll('#catalog-grid .catalog-item');
+            var vacio = document.getElementById('catalog-empty');
+            var chips = document.querySelectorAll('.chip[data-filter]');
+            var filtro = 'all';
+
+            function coincideDuracion(min) {
+                if (filtro === 'short') return min <= 30;
+                if (filtro === 'mid') return min > 30 && min <= 60;
+                if (filtro === 'long') return min > 60;
+                return true;
+            }
+
+            function aplicar() {
+                var texto = buscador ? buscador.value.trim().toLowerCase() : '';
+                var visibles = 0;
+                tarjetas.forEach(function (t) {
+                    var ok = t.dataset.nombre.indexOf(texto) !== -1 &&
+                             coincideDuracion(parseInt(t.dataset.duracion, 10));
+                    t.hidden = !ok;
+                    if (ok) visibles++;
+                });
+                if (vacio) vacio.hidden = visibles !== 0;
+            }
+
+            if (buscador) buscador.addEventListener('input', aplicar);
+            chips.forEach(function (c) {
+                c.addEventListener('click', function () {
+                    filtro = c.dataset.filter;
+                    chips.forEach(function (o) { o.classList.toggle('is-active', o === c); });
+                    aplicar();
+                });
+            });
+        })();
+    </script>
+
+</body>
+
+</html>
